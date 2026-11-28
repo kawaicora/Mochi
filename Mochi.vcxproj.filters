@@ -114,6 +114,9 @@
     <ClCompile Include="src\MochiMacro.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="src\MochiCD.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Debug.h">
@@ -215,6 +218,12 @@
     <ClInclude Include="src\MochiMacro.h">
       <Filter>头文件</Filter>
     </ClInclude>
+    <ClInclude Include="src\MochiCD.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="src\MochiSystem.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="src\EventSystem.inl">
@@ -223,5 +232,6 @@
     <None Include="src\MochiINI.inl">
       <Filter>头文件</Filter>
     </None>
+    <None Include="cpp.hint" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@
 #include <FPSCounter.h>
 #include <websocket.h>
 #include "MochiCD.h"
+#include <MochiSystem.h>
 
 bool MochiGame::bNoCD = true;
 
@@ -165,6 +166,26 @@ std::vector<ObjectClass*> MochiGame::GetSelectedObjectList() {
 	}
 	return ObjectList;
 };
+
+std::vector<ObjectClass*> MochiGame::GetEnemyObjectList() {
+	std::vector<ObjectClass*> ObjectList;
+	for (auto const& abs : ObjectClass::Array) {
+		if (!abs) continue;
+
+		auto obj = dynamic_cast<ObjectClass*>(abs);
+		if (!obj) continue;
+		if (!obj->GetOwningHouse()) continue;
+		if (obj->GetOwningHouse() == HouseClass::CurrentPlayer) continue;
+		if (obj->GetOwningHouse()->IsAlliedWith(HouseClass::CurrentPlayer)) continue;
+		if (obj->GetOwningHouse()->IsNeutral() || obj->GetOwningHouse()->IsObserver() || obj->GetOwningHouse()->IsGameOver)  continue;
+		ObjectList.push_back(obj);
+	}
+	return ObjectList;
+}
+
+
+
+
 void MochiGame::DrawAllGameObjectInfo(bool bFilterNotSelected, bool bFilterNotHouse)
 {
 	for (auto const& abs : ObjectClass::Array) {
@@ -261,6 +282,48 @@ void MochiGame::DrawHouseInfo() {
 
 	withNameHouseIndex.clear();
 };
+
+
+void MochiGame::DrawBaseInfo() {
+	wchar_t buf[512];
+	Point2D loc;
+	int offset = 0;
+	int nGPU = 0;
+	int nCPU = (int)CPU::Instance().Get();
+	double byte2GB = 1.0 / (1024 * 1024 * 1024);
+	MEMORYSTATUSEX lpBuffer;
+	lpBuffer.dwLength = sizeof(lpBuffer);
+	bool result = GlobalMemoryStatusEx(&lpBuffer);
+	if (!result) return;
+
+	double totalMemGB = lpBuffer.ullTotalPhys * byte2GB;
+	double avaliMemGB = lpBuffer.ullAvailPhys * byte2GB;
+	
+	double usedMemeGB = totalMemGB - avaliMemGB;
+	double nMEMP = (usedMemeGB/totalMemGB) * 100;
+	int nEnemyCount = (int)MochiGame::GetEnemyObjectList().size();
+	swprintf(
+		buf,
+		512,
+		L" CPU: %d%% MEM: %d%% (%.2f GB/%.2f GB) FPS: %d  敌人单位数量: %d个",
+		(int)nCPU,
+		(int)nMEMP,
+		avaliMemGB,
+		totalMemGB,
+		FPSCounter::CurrentFrameRate,
+		nEnemyCount
+	);
+	auto wanted = Drawing::GetTextDimensions(buf, loc, (DWORD)-1, 0, 0);
+
+	auto h = DSurface::Composite->GetHeight();
+	auto w = DSurface::Composite->GetWidth();
+	RectangleStruct rect = { w - wanted.Width, 0, wanted.Width, wanted.Height };
+	DSurface::Composite->FillRect(&rect, COLOR_BLACK);
+
+	DSurface::Composite->DrawTextA(buf, rect.X, rect.Y, COLOR_GREEN);
+
+};
+
 
 
 void MochiGame::PlayMovie(const char* fileName,

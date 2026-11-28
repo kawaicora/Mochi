@@ -55,6 +55,7 @@
     <ClInclude Include="src\MochiCD.h" />
     <ClInclude Include="src\MochiRadar.h" />
     <ClInclude Include="src\MochiSuper.h" />
+    <ClInclude Include="src\MochiSystem.h" />
     <ClInclude Include="src\MochiUIManager.h" />
     <ClInclude Include="src\MochiMacro.h" />
     <ClInclude Include="src\MovieHook.h" />

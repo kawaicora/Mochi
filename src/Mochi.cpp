@@ -348,7 +348,9 @@ void Mochi::RegisterEvent() {
 				"IsDrawAllFactoryProduction", true);
 		if (isDrawAllFactoryProduction) MochiGame::DrawAllFactoryProduction();
 
-		
+		if (true) {
+			MochiGame::DrawBaseInfo();
+		}
 	});
 
 	GeneralHook::MessagePumpEvent.Subscribe([]() {

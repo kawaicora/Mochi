@@ -16,9 +16,11 @@ public:
 	static void DrawAllFactoryProduction();
 	static void DrawFactoryProduction(FactoryClass* pFactory);
 	static std::vector<ObjectClass*> GetSelectedObjectList();
+	static std::vector<ObjectClass*> GetEnemyObjectList();
 	static void DrawAllGameObjectInfo(bool bFilterNotSelected, bool bFilterNotHouse = true);
 	static void DrawObjectInfo(ObjectClass* obj);
 	static void DrawHouseInfo();
+	static void DrawBaseInfo();
 	static void PlayMovie(const char* fileName,
 		int queueTheme = -1,
 		char useHiddenSurface1 = -1,
