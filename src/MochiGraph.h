@@ -26,7 +26,15 @@ public:
         ColorStruct outLineColor,
         int boldSize);
 
-
+    static GraphData GetSystemCharacterBitmap(
+        const wchar_t* pText,
+        int nFontSize,
+        ColorStruct textColor,
+        int outLineSize,
+        ColorStruct outLineColor,
+        int boldSize,
+        const char* fontFamily
+    );
 
     static std::vector<COLORREF> RGBToInt(GraphData data);
 
@@ -35,6 +43,13 @@ public:
         DSurface* surface,
         Point2D& Location);
 
+    static RectangleStruct GetTextDimension(const wchar_t* pText,
+        bool bIsCenterAnchor,
+        int fontSize,
+        int outLineSize,
+        int blodSize,
+        const char* fontFamily = 0
+        );
 
     static void DrawText(const wchar_t* pText,
         DSurface* surface, 
@@ -44,6 +59,11 @@ public:
         ColorStruct textColor,
         int outLineSize,
         ColorStruct outLineColor,
-        int blodSize);
+        int blodSize,
+        const char* fontFamily = 0
+    );
+    static void DrawText(const wchar_t* pText, DSurface* surface, Point2D& Location, const char* fontFamily);
+    static void DrawText(const wchar_t* pText, DSurface* surface, Point2D& Location, ColorStruct textColor, ColorStruct outLineColor, const char* fontFamily);
+    static RectangleStruct GetTextDimension(const wchar_t* pText);
 };
 

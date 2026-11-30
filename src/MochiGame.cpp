@@ -269,7 +269,7 @@ void MochiGame::DrawHouseInfo() {
 			L"\u8d44\u91d1:",
 			pHouse->Available_Money()
 		);
-		auto wanted = Drawing::GetTextDimensions(buf, loc, (DWORD)-1, 0, 0);
+		auto wanted = Drawing::GetTextDimensions(buf, loc, (WORD)-1, 0, 0);
 
 		auto h = DSurface::Composite->GetHeight();
 		RectangleStruct rect = { 0, h - wanted.Height - offset, wanted.Width, wanted.Height };
@@ -285,8 +285,13 @@ void MochiGame::DrawHouseInfo() {
 
 
 void MochiGame::DrawBaseInfo() {
-	wchar_t buf[512];
-	Point2D loc;
+	wchar_t bufA[64];
+	wchar_t bufB[64];
+	wchar_t bufC[64];
+	wchar_t bufD[64];
+	int outlineSize = 1;
+	Point2D p{};
+	p.Y = 0;
 	int offset = 0;
 	int nGPU = 0;
 	int nCPU = (int)CPU::Instance().Get();
@@ -303,25 +308,53 @@ void MochiGame::DrawBaseInfo() {
 	double nMEMP = (usedMemeGB/totalMemGB) * 100;
 	int nEnemyCount = (int)MochiGame::GetEnemyObjectList().size();
 	swprintf(
-		buf,
-		512,
-		L" CPU: %d%% MEM: %d%% (%.2f GB/%.2f GB) FPS: %d  敌人单位数量: %d个",
+		bufA,
+		64,
+		L"CPU: %d%c ",
 		(int)nCPU,
+		L'%'      // 宽字符百分号，通过%c输出
+	);
+	swprintf(
+		bufB,
+		64,
+		L"内存使用率: %d%c (%.2f GB/%.2f GB) ",
 		(int)nMEMP,
+		L'%',
 		avaliMemGB,
-		totalMemGB,
-		FPSCounter::CurrentFrameRate,
+		totalMemGB
+	);
+	swprintf(
+		bufC,
+		64,
+		L"FPS: %d ",
+		FPSCounter::CurrentFrameRate
+	);
+	swprintf(
+		bufD,
+		64,
+		L"敌人单位数量: %d个 ",
 		nEnemyCount
 	);
-	auto wanted = Drawing::GetTextDimensions(buf, loc, (DWORD)-1, 0, 0);
 
+	//auto wanted = Drawing::GetTextDimensions(buf, loc, (WORD)-1, 0, 0);
+	auto wantedA = MochiGraph::GetTextDimension(bufA, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedB = MochiGraph::GetTextDimension(bufB, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedC = MochiGraph::GetTextDimension(bufC, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedD = MochiGraph::GetTextDimension(bufD, false, 16, outlineSize, 0, "微软雅黑");
 	auto h = DSurface::Composite->GetHeight();
 	auto w = DSurface::Composite->GetWidth();
-	RectangleStruct rect = { w - wanted.Width, 0, wanted.Width, wanted.Height };
+	p.X = w - wantedA.Width - wantedB.Width - wantedC.Width - wantedD.Width;
+	RectangleStruct rect = { p.X - 2, p.Y, wantedA.Width + wantedB.Width + wantedC.Width + wantedD.Width + 2, wantedD.Height };
 	DSurface::Composite->FillRect(&rect, COLOR_BLACK);
-
-	DSurface::Composite->DrawTextA(buf, rect.X, rect.Y, COLOR_GREEN);
-
+	
+	p.X = w - wantedA.Width - wantedB.Width - wantedC.Width- wantedD.Width;
+	MochiGraph::DrawText(bufA, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 128), outlineSize, ColorStruct(255,255,255), 0, "微软雅黑");
+	p.X = w - wantedB.Width - wantedC.Width - wantedD.Width;
+	MochiGraph::DrawText(bufB, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 255), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
+	p.X = w - wantedC.Width - wantedD.Width;
+	MochiGraph::DrawText(bufC, DSurface::Composite, p, false, 16, ColorStruct(255, 128, 0), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
+	p.X = w - wantedD.Width;
+	MochiGraph::DrawText(bufD, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 64), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
 };
 
 
@@ -436,7 +469,7 @@ void MochiGame::ChargeAllSuperWeapon(HouseClass* pHouse) {
 		int total = super->Type->RechargeTime;
 		int remain = super->RechargeTimer.GetTimeLeft();
 
-		int percent = (1.0f - (float)remain / total) * 100.0f;
+		float percent = (1.0f - (float)remain / total) * 100.0f;
 		//Debug::Log("SuperWeapon: %ls IsReady: %ls CanFire: %ls  ChargePercent: %d \n",  super->Type->UIName,  super->IsReady ? L"true":L"false", super->CanFire()? L"true" : L"false",percent);
 
 		if (super->IsReady) {
@@ -446,7 +479,7 @@ void MochiGame::ChargeAllSuperWeapon(HouseClass* pHouse) {
 			continue;
 		}
 
-		if (percent == 100) {
+		if ((int)percent == 100) {
 			continue;
 		}
 		MochiEvent::SendSuperWeaponChargeEvent(pHouse, i);
