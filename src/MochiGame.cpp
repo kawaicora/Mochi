@@ -112,7 +112,7 @@ void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers)
 
 		TechnoClass* t = abstract_cast<TechnoClass*>(obj);
 		if (!t) continue;
-		int yOffset = t->GetType()->GetCameo()->Height / 2;
+		int yOffset = (t->GetType()->GetImage()->Height / 2) - 4;
 		PassengersClass& ps = t->Passengers;                  // +0x114
 		if (ps.NumPassengers <= 0 || !ps.FirstPassenger) continue;
 
@@ -155,52 +155,53 @@ void MochiGame::DrawFactoryProduction(FactoryClass* pFactory)
 	if (!pFactory) return;
 	if (!pFactory->Owner) return;
 	if (!pFactory->Object) return;
-	for (const auto& building : pFactory->Owner->Buildings) {
-		if (!building) {
-			continue;
-		}
-		if (
-			pFactory->Object->GetTechnoType()->WhatAmI() == AbstractType::Building ||
-			pFactory->Object->GetTechnoType()->WhatAmI() == AbstractType::BuildingType) goto DRAW_FACTORY_PRODUCTION_SKIP_IF_NAVAL;
+	TechnoClass* pProduct = pFactory->Object;          // 正在生产的东西
+	if (!pProduct) return;
+	TechnoTypeClass* pProductType = pProduct->GetTechnoType();
+	if (!pProductType) return;
 
-		if (pFactory->Object->GetTechnoType()->Naval) {
-			if (!building->Type->Naval) continue; //如果工厂生产的单位是海军单位，但建筑不是海军建筑，则跳过
-		}
-		else {
-			if (building->Type->Naval) continue; //如果工厂生产的单位不是海军单位，但建筑是海军建筑，则跳过
+	for (BuildingClass* building : pFactory->Owner->Buildings)
+	{
+		if (!building || !building->Type) continue;
+
+		// ① 直接锁定"承载这个工厂实例"的建筑，比比对 Factory 类型靠谱
+		if (building->Factory != pFactory) continue;
+
+		// ② 建筑类产品不做海军匹配；其它产品要求 Naval 一致
+		if (pProductType->WhatAmI() != AbstractType::BuildingType)   // ← 不是 AbstractType::Building
+		{
+			if (pProductType->Naval != building->Type->Naval) continue;
 		}
 
-	DRAW_FACTORY_PRODUCTION_SKIP_IF_NAVAL:
-		if (pFactory->Object->GetTechnoType()->WhatAmI() != building->Type->Factory) continue; // Skip if the building's factory type doesn't match the factory's object type
-		//if (!building->IsPrimaryFactory) continue; // Skip if it's not a primary factory
-		int yOffset = building->GetType()->GetCameo()->Height / 2;
+		// ③ 只画主工厂（可选，按你需求）
+		// if (!building->IsPrimaryFactory) continue;
+
+		SHPStruct* cameo = pProductType->GetCameo();
+		if (!cameo) continue;
+
+		std::pair<Point2D, bool> result =
+			TacticalClass::Instance->CoordsToClient(building->GetCoords());
+		if (!result.second) continue;
+
+		// ④ 用建筑本体图的高度算"顶端"，而不是 cameo 的高度
+		SHPStruct* bldImg = building->Type->GetImage();
+		const int bldH = bldImg ? bldImg->Height : 0;
+
 		const int cameoWidth = 60;
 		const int cameoHeight = 48;
-		SHPStruct* cameo = pFactory->Object->GetType()->GetCameo();
-		const wchar_t* uiname = pFactory->Object->GetType()->UIName;
-		std::pair<Point2D, bool> result = TacticalClass::Instance->CoordsToClient(building->GetCoords());
-		if (!result.second) continue;
-		Point2D location = result.first;
-		location.Y -= yOffset; // Adjust the Y coordinate to be above the building
 
-		RectangleStruct darkenBounds{ 0, 0, location.X + cameoWidth, location.Y + cameoHeight };
+		Point2D location;
+		location.X = result.first.X - cameoWidth / 2;          // 水平居中
+		location.Y = result.first.Y - bldH / 2                  // 到建筑顶端
+			- cameoHeight - 4;         // 再往上放图标
+
+		RectangleStruct bounds = DSurface::ViewBounds;          // 用视口裁剪，别自己拼
 		DSurface::Composite->DrawSHP(
-			FileSystem::CAMEO_PAL,
-			cameo,
-			0,
-			&location,
-			&darkenBounds,
+			FileSystem::CAMEO_PAL, cameo, 0,
+			&location, &bounds,
 			BlitterFlags(0xE00),
-			0,
-			0,
-			ZGradient::Ground,
-			1000,
-			0,
-			nullptr,
-			0,
-			0,
-			0
-		);
+			0, 0, ZGradient::Ground,
+			1000, 0, nullptr, 0, 0, 0);
 	}
 
 };
