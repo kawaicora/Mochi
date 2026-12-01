@@ -406,7 +406,66 @@ void MochiGraph::DrawGraphData(
 
 
 
-void MochiGraph::DrawText(
+
+
+RectangleStruct MochiGraph::GetTextDimensions(
+    const wchar_t* pText, 
+    Point2D pos,
+    bool bIsCenterAnchor, 
+    int fontSize, 
+    int outLineSize, 
+    int blodSize, 
+    const char* fontFamily)
+{
+    RectangleStruct retc{};
+    MochiGraph::GraphData data{};
+    ColorStruct color{};
+    if (fontFamily != 0) {
+        data = MochiGraph::GetCharacterBitmap(
+            pText,
+            fontSize,
+            color,
+            outLineSize,
+            color,
+            blodSize);
+
+    }
+    else {
+        data = MochiGraph::GetSystemCharacterBitmap(
+            pText,
+            fontSize,
+            color,
+            outLineSize,
+            color,
+            blodSize,
+            fontFamily
+        );
+
+    }
+    if (data.Data.empty())
+        return RectangleStruct();
+    return RectangleStruct(pos.X - data.Width /2,pos.Y - data.Heigth / 2,data.Width,data.Heigth);
+}
+
+RectangleStruct MochiGraph::GetTextDimensions(
+    const wchar_t* pText,
+    bool bIsCenterAnchor,
+    int fontSize,
+    int outLineSize,
+    int blodSize,
+    const char* fontFamily) {
+    Point2D pos{};
+    return MochiGraph::GetTextDimensions(pText, pos, bIsCenterAnchor, fontSize, outLineSize, blodSize, fontFamily);
+}
+
+RectangleStruct MochiGraph::GetTextDimensions(
+    const wchar_t* pText)
+{
+    return MochiGraph::GetTextDimensions(pText, false, 16, 1, 0, "微软雅黑");
+}
+
+
+void MochiGraph::DrawTextA(
     const wchar_t* pText,
     DSurface* surface,
     Point2D& Location,
@@ -506,72 +565,24 @@ void MochiGraph::DrawText(
 
     BitFont::Instance->UnLock((Surface*)surface);
 }
-
-
-
-RectangleStruct MochiGraph::GetTextDimension(
-    const wchar_t* pText, 
-    bool bIsCenterAnchor, 
-    int fontSize, 
-    int outLineSize, 
-    int blodSize, 
-    const char* fontFamily)
-{
-    RectangleStruct retc{};
-    MochiGraph::GraphData data{};
-    ColorStruct color{};
-    if (fontFamily != 0) {
-        data = MochiGraph::GetCharacterBitmap(
-            pText,
-            fontSize,
-            color,
-            outLineSize,
-            color,
-            blodSize);
-
-    }
-    else {
-        data = MochiGraph::GetSystemCharacterBitmap(
-            pText,
-            fontSize,
-            color,
-            outLineSize,
-            color,
-            blodSize,
-            fontFamily
-        );
-
-    }
-    if (data.Data.empty())
-        return RectangleStruct();
-    return RectangleStruct(0,0,data.Width,data.Heigth);
-}
-
-
-void MochiGraph::DrawText(
+void MochiGraph::DrawTextA(
     const wchar_t* pText,
     DSurface* surface,
     Point2D& Location,
     const char* fontFamily) {
-    MochiGraph::DrawText(pText, surface, Location, false, 16, ColorStruct(255, 0, 64), 1, ColorStruct(255, 255, 255), 0, "微软雅黑");
+    MochiGraph::DrawTextA(pText, surface, Location, false, 16, ColorStruct(255, 0, 64), 1, ColorStruct(255, 255, 255), 0, "微软雅黑");
 }
 
-void MochiGraph::DrawText(
+void MochiGraph::DrawTextA(
     const wchar_t* pText,
     DSurface* surface,
     Point2D& Location,
     ColorStruct textColor,
     ColorStruct outLineColor,
     const char* fontFamily) {
-    MochiGraph::DrawText(pText, surface, Location, false, 16, textColor, 1, outLineColor, 0, "微软雅黑");
+    MochiGraph::DrawTextA(pText, surface, Location, false, 16, textColor, 1, outLineColor, 0, "微软雅黑");
 }
 
-
-RectangleStruct MochiGraph::GetTextDimension(
-    const wchar_t* pText)
-{
-    return MochiGraph::GetTextDimension(pText, false, 16, 1, 0, "微软雅黑");
-}
 
 
 

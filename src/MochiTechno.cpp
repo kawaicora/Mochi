@@ -406,3 +406,41 @@ bool MochiTechno::PlaceTechnoAtMap(const char* id, CellStruct location, HouseCla
 		return false;
 	}
 };
+
+SHPStruct* MochiTechno::GetShp(ObjectClass* obj) {
+	if (auto* b = abstract_cast<BuildingClass*>(obj))
+		if (b->Type && b->Type->Buildup) return b->Type->Buildup;
+	if (SHPStruct* bldShp = obj->GetImage()) return bldShp;
+	if (SHPStruct* bldShp = obj->GetType()->GetImage()) return bldShp;
+	return nullptr;
+};
+
+int MochiTechno::ObjectPixelHeight(TechnoClass* t)
+{
+	if (!t) return 40;
+
+	int h = t->GetHeight();                       // ← 关键：vxl 也有效
+	if (h <= 0)
+		if (SHPStruct* s = MochiTechno::GetShp(t))
+			h = s->Height;             // SHP 兜底
+
+	if (h <= 0)                                   // 再兜底：按类别给常量
+	{
+		switch (t->WhatAmI())
+		{
+		case AbstractType::Infantry: h = 15; break;
+		case AbstractType::Aircraft: h = 30; break;
+		case AbstractType::Building: h = 50; break;
+		default:                     h = 30; break;   // Unit(VXL)
+		}
+	}
+	return std::clamp(h, 16, 96);
+}
+
+bool MochiTechno::IsRealMCV(TechnoClass* t)
+{
+	auto* tt = t ? t->GetTechnoType() : nullptr;
+	if (!tt || tt->WhatAmI() != AbstractType::UnitType) return false;
+	BuildingTypeClass* into = tt->DeploysInto;
+	return into && into->Factory == AbstractType::BuildingType;   // 目标是建造厂
+}

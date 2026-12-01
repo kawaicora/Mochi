@@ -5,6 +5,8 @@
 #include <websocket.h>
 #include "MochiCD.h"
 #include <MochiSystem.h>
+#include <MochiFactory.h>
+#include <MochiTechno.h>
 
 bool MochiGame::bNoCD = true;
 
@@ -96,7 +98,10 @@ void MochiGame::DrawAllFactoryProduction() {
 	}
 
 };
-void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers)
+
+
+
+void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers,bool justShowWithMCV)
 {
 	const int cameoWidth = 60;
 	const int cameoHeight = 48;
@@ -106,38 +111,78 @@ void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers)
 	{
 		if (!obj) continue;
 
-		// 先判阵营（AbstractClass 的虚函数，ObjectClass* 直接能调）
+		// 阵营过滤
 		if (obj->GetOwningHouse() != HouseClass::CurrentPlayer && !bShowEnemyPassengers)
 			continue;
 
 		TechnoClass* t = abstract_cast<TechnoClass*>(obj);
 		if (!t) continue;
-		int yOffset = (t->GetType()->GetImage()->Height / 2) - 4;
-		PassengersClass& ps = t->Passengers;                  // +0x114
+
+		PassengersClass& ps = t->Passengers;                 // +0x114
 		if (ps.NumPassengers <= 0 || !ps.FirstPassenger) continue;
 
-		// 每个物体每帧只算一次屏幕坐标
-		std::pair<Point2D, bool> result = TacticalClass::Instance->CoordsToClient(t->GetCoords());
-		if (!result.second) continue;                         // 不在视野内
-
-		const int n = ps.NumPassengers;
-		const int totalWidth = n * cameoWidth + (n - 1) * xSpace;
-
-		int x = result.first.X - totalWidth / 2;              // 居中
-		int y = result.first.Y - yOffset - cameoHeight;
-
+		// ---- 第一遍：数出"真正能画"的乘客（有类型且拿得到 cameo）----
+		int drawable = 0;
 		for (FootClass* p = ps.FirstPassenger; p;
-			p = abstract_cast<FootClass*>(p->NextObject))    // ← 关键：next 在 +0x30
+			p = abstract_cast<FootClass*>(p->NextObject))
+		{
+			TechnoTypeClass* pType = p->GetTechnoType();
+			if (pType && pType->GetCameo())
+				++drawable;
+		}
+		if (drawable <= 0) continue;
+
+		if (justShowWithMCV) { // 只绘制是否有基地车
+			wchar_t buf[16];
+			int len = swprintf(buf, 16, L"基地车");
+			std::pair<Point2D, bool> result =
+				TacticalClass::Instance->CoordsToClient(t->GetCoords());
+			const int outlineSize = 1;
+			if (!result.second) continue;
+			for (FootClass* p = ps.FirstPassenger; p;
+				p = abstract_cast<FootClass*>(p->NextObject))
+			{
+				if (MochiTechno::IsRealMCV(p)) { //有一个就行
+					
+					const int  tH = MochiTechno::ObjectPixelHeight(t);
+					auto wanted = MochiGraph::GetTextDimensions(buf,result.first, false, 16, outlineSize, 0, "微软雅黑");
+					Point2D pos{ wanted.X, wanted.Y - tH / 2 - 4 };
+					MochiGraph::DrawTextA(buf,DSurface::Composite,pos,false,16,ColorStruct(255,0,0), outlineSize,ColorStruct(255,255,255),0, "微软雅黑");
+					continue;
+				}
+
+			}
+			continue;;  // 只绘制是否有基地车
+		}
+		//********************************************余下绘制所有东西*****************
+		// ---- 屏幕坐标（每个物体每帧只算一次）----
+		std::pair<Point2D, bool> result =
+			TacticalClass::Instance->CoordsToClient(t->GetCoords());
+		if (!result.second) continue;
+
+		const int  tH = MochiTechno::ObjectPixelHeight(t);
+
+		const int totalWidth = drawable * cameoWidth + (drawable - 1) * xSpace;
+
+		// DrawSHP 的 Position 是图标中心：
+		//   条带左端 = 中心 - 总宽/2；第一个图标中心 = 左端 + 半宽
+		int x = result.first.X - totalWidth / 2 + cameoWidth / 2;
+		const int y = result.first.Y - tH / 2 - cameoHeight / 2 - 4;
+
+		RectangleStruct bounds = DSurface::ViewBounds;
+
+		// ---- 第二遍：画 ----
+		for (FootClass* p = ps.FirstPassenger; p;
+			p = abstract_cast<FootClass*>(p->NextObject))
 		{
 			TechnoTypeClass* pType = p->GetTechnoType();
 			if (!pType) continue;
 
-			SHPStruct* cameo = p->GetType()->GetCameo();
-			if (!cameo) { x += cameoWidth + xSpace; continue; }
+			SHPStruct* cameo = pType->GetCameo();
+			if (!cameo) continue;                    // 第一遍没算它，这里也不推进 x
 
 			Point2D location{ x, y };
 
-			RectangleStruct bounds = DSurface::ViewBounds;    // 裁剪矩形，别自己拼
 			DSurface::Composite->DrawSHP(
 				FileSystem::CAMEO_PAL, cameo, 0,
 				&location, &bounds,
@@ -145,67 +190,57 @@ void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers)
 				0, 0, ZGradient::Ground,
 				1000, 0, nullptr, 0, 0, 0);
 
-			x += cameoWidth + xSpace;                         // 无论画没画成都要推进
+			x += cameoWidth + xSpace;
 		}
 	}
 }
 
+
+
 void MochiGame::DrawFactoryProduction(FactoryClass* pFactory)
 {
-	if (!pFactory) return;
-	if (!pFactory->Owner) return;
-	if (!pFactory->Object) return;
-	TechnoClass* pProduct = pFactory->Object;          // 正在生产的东西
-	if (!pProduct) return;
+	if (!pFactory || !pFactory->Owner || !pFactory->Object) return;
+	const int cameoWidth = 60;
+	const int cameoHeight = 48;
+	TechnoClass* pProduct = pFactory->Object;
 	TechnoTypeClass* pProductType = pProduct->GetTechnoType();
 	if (!pProductType) return;
+
+	SHPStruct* cameo = pProductType->GetCameo();
+	if (!cameo) return;
+
+	const AbstractType abs = pProductType->WhatAmI();
+	const bool         naval = pProductType->Naval;
+	const bool         isBuildingProduct = (abs == AbstractType::BuildingType);
 
 	for (BuildingClass* building : pFactory->Owner->Buildings)
 	{
 		if (!building || !building->Type) continue;
 
-		// ① 直接锁定"承载这个工厂实例"的建筑，比比对 Factory 类型靠谱
-		if (building->Factory != pFactory) continue;
+		// ① 用类型匹配（引擎同款），不要用 building->Factory
+		if (building->Type->Factory != abs) continue;      // 这个建筑根本不能生产该类
 
-		// ② 建筑类产品不做海军匹配；其它产品要求 Naval 一致
-		if (pProductType->WhatAmI() != AbstractType::BuildingType)   // ← 不是 AbstractType::Building
-		{
-			if (pProductType->Naval != building->Type->Naval) continue;
-		}
+		// ② 海军匹配：建筑类产品跳过（造海军船厂时，船厂本身是 Naval 而建造厂不是）
+		if (!isBuildingProduct && building->Type->Naval != naval) continue;
 
-		// ③ 只画主工厂（可选，按你需求）
-		// if (!building->IsPrimaryFactory) continue;
-
-		SHPStruct* cameo = pProductType->GetCameo();
-		if (!cameo) continue;
+		// ③ 只画主工厂，避免 2 个战车工厂都画
+		if (!building->IsPrimaryFactory) continue;
 
 		std::pair<Point2D, bool> result =
 			TacticalClass::Instance->CoordsToClient(building->GetCoords());
 		if (!result.second) continue;
-
-		// ④ 用建筑本体图的高度算"顶端"，而不是 cameo 的高度
-		SHPStruct* bldImg = building->Type->GetImage();
-		const int bldH = bldImg ? bldImg->Height : 0;
-
-		const int cameoWidth = 60;
-		const int cameoHeight = 48;
-
+		const int lift = MochiFactory::LiftForFactory(building->Type->Factory);
 		Point2D location;
-		location.X = result.first.X - cameoWidth / 2;          // 水平居中
-		location.Y = result.first.Y - bldH / 2                  // 到建筑顶端
-			- cameoHeight - 4;         // 再往上放图标
+		location.X = result.first.X;
+		location.Y = result.first.Y - lift - cameoHeight / 2 - 4;
 
-		RectangleStruct bounds = DSurface::ViewBounds;          // 用视口裁剪，别自己拼
+		RectangleStruct bounds = DSurface::ViewBounds;
 		DSurface::Composite->DrawSHP(
-			FileSystem::CAMEO_PAL, cameo, 0,
-			&location, &bounds,
-			BlitterFlags(0xE00),
-			0, 0, ZGradient::Ground,
+			FileSystem::CAMEO_PAL, cameo, 0, &location, &bounds,
+			BlitterFlags(0xE00), 0, 0, ZGradient::Ground,
 			1000, 0, nullptr, 0, 0, 0);
 	}
-
-};
-
+}
 
 std::vector<ObjectClass*> MochiGame::GetSelectedObjectList() {
 	std::vector<ObjectClass*> ObjectList;
@@ -390,10 +425,10 @@ void MochiGame::DrawBaseInfo() {
 	);
 
 	//auto wanted = Drawing::GetTextDimensions(buf, loc, (WORD)-1, 0, 0);
-	auto wantedA = MochiGraph::GetTextDimension(bufA, false, 16, outlineSize, 0, "微软雅黑");
-	auto wantedB = MochiGraph::GetTextDimension(bufB, false, 16, outlineSize, 0, "微软雅黑");
-	auto wantedC = MochiGraph::GetTextDimension(bufC, false, 16, outlineSize, 0, "微软雅黑");
-	auto wantedD = MochiGraph::GetTextDimension(bufD, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedA = MochiGraph::GetTextDimensions(bufA, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedB = MochiGraph::GetTextDimensions(bufB, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedC = MochiGraph::GetTextDimensions(bufC, false, 16, outlineSize, 0, "微软雅黑");
+	auto wantedD = MochiGraph::GetTextDimensions(bufD, false, 16, outlineSize, 0, "微软雅黑");
 	auto h = DSurface::Composite->GetHeight();
 	auto w = DSurface::Composite->GetWidth();
 	p.X = w - wantedA.Width - wantedB.Width - wantedC.Width - wantedD.Width;
@@ -401,13 +436,13 @@ void MochiGame::DrawBaseInfo() {
 	DSurface::Composite->FillRect(&rect, COLOR_BLACK);
 	
 	p.X = w - wantedA.Width - wantedB.Width - wantedC.Width- wantedD.Width;
-	MochiGraph::DrawText(bufA, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 128), outlineSize, ColorStruct(255,255,255), 0, "微软雅黑");
+	MochiGraph::DrawTextA(bufA, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 128), outlineSize, ColorStruct(255,255,255), 0, "微软雅黑");
 	p.X = w - wantedB.Width - wantedC.Width - wantedD.Width;
-	MochiGraph::DrawText(bufB, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 255), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
+	MochiGraph::DrawTextA(bufB, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 255), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
 	p.X = w - wantedC.Width - wantedD.Width;
-	MochiGraph::DrawText(bufC, DSurface::Composite, p, false, 16, ColorStruct(255, 128, 0), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
+	MochiGraph::DrawTextA(bufC, DSurface::Composite, p, false, 16, ColorStruct(255, 128, 0), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
 	p.X = w - wantedD.Width;
-	MochiGraph::DrawText(bufD, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 64), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
+	MochiGraph::DrawTextA(bufD, DSurface::Composite, p, false, 16, ColorStruct(255, 0, 64), outlineSize, ColorStruct(255, 255, 255), 0, "微软雅黑");
 };
 
 

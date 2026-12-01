@@ -43,7 +43,16 @@ public:
         DSurface* surface,
         Point2D& Location);
 
-    static RectangleStruct GetTextDimension(const wchar_t* pText,
+    static RectangleStruct GetTextDimensions(const wchar_t* pText,
+        Point2D pos,
+        bool bIsCenterAnchor,
+        int fontSize,
+        int outLineSize,
+        int blodSize,
+        const char* fontFamily = 0
+    );
+
+    static RectangleStruct GetTextDimensions(const wchar_t* pText,
         bool bIsCenterAnchor,
         int fontSize,
         int outLineSize,
@@ -51,7 +60,7 @@ public:
         const char* fontFamily = 0
         );
 
-    static void DrawText(const wchar_t* pText,
+    static void DrawTextA(const wchar_t* pText,
         DSurface* surface, 
         Point2D& Location,
         bool bIsCenterAnchor,
@@ -62,8 +71,8 @@ public:
         int blodSize,
         const char* fontFamily = 0
     );
-    static void DrawText(const wchar_t* pText, DSurface* surface, Point2D& Location, const char* fontFamily);
-    static void DrawText(const wchar_t* pText, DSurface* surface, Point2D& Location, ColorStruct textColor, ColorStruct outLineColor, const char* fontFamily);
-    static RectangleStruct GetTextDimension(const wchar_t* pText);
+    static void DrawTextA(const wchar_t* pText, DSurface* surface, Point2D& Location, ColorStruct textColor, ColorStruct outLineColor, const char* fontFamily);
+    static void DrawTextA(const wchar_t* pText, DSurface* surface, Point2D& Location, const char* fontFamily);
+    static RectangleStruct GetTextDimensions(const wchar_t* pText);
 };
 
