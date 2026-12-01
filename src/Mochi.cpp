@@ -193,8 +193,11 @@ void Mochi::RegisterEvent() {
 			MochiINI::INIReader["PlayerBaseConfig"]["IsAIControl"].Raw = "false";
 			MochiINI::INIReader["PlayerBaseConfig"]["IsDrawGameObjectInfo"].Raw = "false";
 			MochiINI::INIReader["PlayerBaseConfig"]["IsDrawHouseInfo"].Raw = "false";
+			MochiINI::INIReader["PlayerBaseConfig"]["IsDrawBaseInfo"].Raw = "false";
+			MochiINI::INIReader["PlayerBaseConfig"]["IsDrawPassengersInfo"].Raw = "false";
 			MochiINI::INIReader["PlayerBaseConfig"]["GiveMoneyCount"].Raw = "10000";
 			MochiINI::INIReader["PlayerBaseConfig"]["IsActivePlayerAllSuperWeapon"] .Raw = "false";
+
 		}
 
 		MochiINI::INIReader.SaveINI("mochi.ini");
@@ -211,6 +214,8 @@ void Mochi::RegisterEvent() {
 		MakeCommand<GenUnitCommandClass>();
 		MakeCommand<DrawGameObjectInfoCommandClass>();
 		MakeCommand<DrawHouseInfoCommandClass>();
+		MakeCommand<DrawBaseInfoCommandClass>();
+		MakeCommand<DrawPassengersInfoCommansClass>();
 		MakeCommand<ActiveAllSuperWeaponCommendClass>();
 		
 		
@@ -332,6 +337,14 @@ void Mochi::RegisterEvent() {
 		// handing packets over here is safe.
 		UdpHookDrain();
 #endif
+
+		bool isDrawBaseInfo =
+			MochiINI::PlayerBaseConfig->GetValueByKey<bool>(
+				"IsDrawBaseInfo", true);
+		if (isDrawBaseInfo) {
+			MochiGame::DrawBaseInfo();
+		}
+
 		bool isDrawHouseInfo =
 			MochiINI::PlayerBaseConfig->GetValueByKey<bool>(
 				"IsDrawHouseInfo", true);
@@ -348,9 +361,13 @@ void Mochi::RegisterEvent() {
 				"IsDrawAllFactoryProduction", true);
 		if (isDrawAllFactoryProduction) MochiGame::DrawAllFactoryProduction();
 
-		if (true) {
-			MochiGame::DrawBaseInfo();
+		bool isDrawPassengersInfo = 
+			MochiINI::PlayerBaseConfig->GetValueByKey<bool>(
+				"IsDrawPassengerInfo", true);
+		if (isDrawPassengersInfo) {
+			MochiGame::DrawPassengersOnSelectObject(true);
 		}
+		
 	});
 
 	GeneralHook::MessagePumpEvent.Subscribe([]() {

@@ -96,7 +96,59 @@ void MochiGame::DrawAllFactoryProduction() {
 	}
 
 };
+void MochiGame::DrawPassengersOnSelectObject(bool bShowEnemyPassengers)
+{
+	const int cameoWidth = 60;
+	const int cameoHeight = 48;
+	const int xSpace = 2;
 
+	for (ObjectClass* obj : MochiGame::GetSelectedObjectList())
+	{
+		if (!obj) continue;
+
+		// 先判阵营（AbstractClass 的虚函数，ObjectClass* 直接能调）
+		if (obj->GetOwningHouse() != HouseClass::CurrentPlayer && !bShowEnemyPassengers)
+			continue;
+
+		TechnoClass* t = abstract_cast<TechnoClass*>(obj);
+		if (!t) continue;
+		int yOffset = t->GetType()->GetCameo()->Height / 2;
+		PassengersClass& ps = t->Passengers;                  // +0x114
+		if (ps.NumPassengers <= 0 || !ps.FirstPassenger) continue;
+
+		// 每个物体每帧只算一次屏幕坐标
+		std::pair<Point2D, bool> result = TacticalClass::Instance->CoordsToClient(t->GetCoords());
+		if (!result.second) continue;                         // 不在视野内
+
+		const int n = ps.NumPassengers;
+		const int totalWidth = n * cameoWidth + (n - 1) * xSpace;
+
+		int x = result.first.X - totalWidth / 2;              // 居中
+		int y = result.first.Y - yOffset - cameoHeight;
+
+		for (FootClass* p = ps.FirstPassenger; p;
+			p = abstract_cast<FootClass*>(p->NextObject))    // ← 关键：next 在 +0x30
+		{
+			TechnoTypeClass* pType = p->GetTechnoType();
+			if (!pType) continue;
+
+			SHPStruct* cameo = p->GetType()->GetCameo();
+			if (!cameo) { x += cameoWidth + xSpace; continue; }
+
+			Point2D location{ x, y };
+
+			RectangleStruct bounds = DSurface::ViewBounds;    // 裁剪矩形，别自己拼
+			DSurface::Composite->DrawSHP(
+				FileSystem::CAMEO_PAL, cameo, 0,
+				&location, &bounds,
+				BlitterFlags(0xE00),
+				0, 0, ZGradient::Ground,
+				1000, 0, nullptr, 0, 0, 0);
+
+			x += cameoWidth + xSpace;                         // 无论画没画成都要推进
+		}
+	}
+}
 
 void MochiGame::DrawFactoryProduction(FactoryClass* pFactory)
 {
@@ -119,9 +171,9 @@ void MochiGame::DrawFactoryProduction(FactoryClass* pFactory)
 		}
 
 	DRAW_FACTORY_PRODUCTION_SKIP_IF_NAVAL:
-
 		if (pFactory->Object->GetTechnoType()->WhatAmI() != building->Type->Factory) continue; // Skip if the building's factory type doesn't match the factory's object type
 		//if (!building->IsPrimaryFactory) continue; // Skip if it's not a primary factory
+		int yOffset = building->GetType()->GetCameo()->Height / 2;
 		const int cameoWidth = 60;
 		const int cameoHeight = 48;
 		SHPStruct* cameo = pFactory->Object->GetType()->GetCameo();
@@ -129,7 +181,7 @@ void MochiGame::DrawFactoryProduction(FactoryClass* pFactory)
 		std::pair<Point2D, bool> result = TacticalClass::Instance->CoordsToClient(building->GetCoords());
 		if (!result.second) continue;
 		Point2D location = result.first;
-		location.Y -= 50; // Adjust the Y coordinate to be above the building
+		location.Y -= yOffset; // Adjust the Y coordinate to be above the building
 
 		RectangleStruct darkenBounds{ 0, 0, location.X + cameoWidth, location.Y + cameoHeight };
 		DSurface::Composite->DrawSHP(

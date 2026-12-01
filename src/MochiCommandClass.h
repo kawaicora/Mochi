@@ -457,6 +457,120 @@ public:
 };
 
 
+
+
+
+class DrawBaseInfoCommandClass : public CommandClass
+{
+public:
+	//CommandClass
+	virtual const char* GetName() const override
+	{
+		return "DrawBaseInfo";
+	}
+
+	virtual const wchar_t* GetUIName() const override
+	{
+		return L"Draw Base Info";
+	}
+
+	virtual const wchar_t* GetUICategory() const override
+	{
+		return L"Mochi开发选项";
+	}
+
+	virtual const wchar_t* GetUIDescription() const override
+	{
+		return L"绘制顶部基础信息开关 ";
+	}
+
+	virtual void Execute(WWKey eInput) const override
+	{
+
+		MochiINI::PlayerBaseConfig =
+			(MochiINI::Section*)MochiINI::INIReader.GetSection(
+				"PlayerBaseConfig");
+
+		if (!MochiINI::PlayerBaseConfig)
+		{
+			// 配置不存在时，创建 Section
+			MochiINI::PlayerBaseConfig =
+				&MochiINI::INIReader["PlayerBaseConfig"];
+		}
+
+		bool isDrawBaseInfo =
+			MochiINI::PlayerBaseConfig->GetValueByKey<bool>(
+				"IsDrawBaseInfo", true);
+		isDrawBaseInfo = !isDrawBaseInfo;
+		// 修改配置
+		MochiINI::INIReader["PlayerBaseConfig"]
+			["IsDrawBaseInfo"].Raw =
+			isDrawBaseInfo ? "true" : "false";
+
+		// 保存配置
+		MochiINI::INIReader.SaveINI("mochi.ini");
+		wchar_t buf[100];
+		wsprintfW(buf, L"%ls", isDrawBaseInfo ? L"显示顶部基础信息" : L"隐藏顶部基础信息");
+		MessageListClass::Instance.AddMessage(L"提示", 0, buf, ColorScheme::Red, TextPrintType::DropShadow, FPSCounter::CurrentFrameRate * 1, false);
+		return;
+	}
+};
+
+class DrawPassengersInfoCommansClass : public CommandClass {
+public:
+	virtual const char* GetName() const override
+	{
+		return " DrawPassengersInfo";
+	}
+
+	virtual const wchar_t* GetUIName() const override
+	{
+		return L" Draw Passengers Info";
+	}
+
+	virtual const wchar_t* GetUICategory() const override
+	{
+		return L"Mochi开发选项";
+	}
+
+	virtual const wchar_t* GetUIDescription() const override
+	{
+		return L"绘制载具内包含MCV信息开关 ";
+	}
+
+	virtual void Execute(WWKey eInput) const override
+	{
+
+		MochiINI::PlayerBaseConfig =
+			(MochiINI::Section*)MochiINI::INIReader.GetSection(
+				"PlayerBaseConfig");
+
+		if (!MochiINI::PlayerBaseConfig)
+		{
+			// 配置不存在时，创建 Section
+			MochiINI::PlayerBaseConfig =
+				&MochiINI::INIReader["PlayerBaseConfig"];
+		}
+
+		bool isDrawPassengersInfo =
+			MochiINI::PlayerBaseConfig->GetValueByKey<bool>(
+				"IsDrawPassengersInfo", true);
+		isDrawPassengersInfo = !isDrawPassengersInfo;
+		// 修改配置
+		MochiINI::INIReader["PlayerBaseConfig"]
+			["IsDrawPassengersInfo"].Raw =
+			isDrawPassengersInfo ? "true" : "false";
+
+		// 保存配置
+		MochiINI::INIReader.SaveINI("mochi.ini");
+		wchar_t buf[100];
+		wsprintfW(buf, L"%ls", isDrawPassengersInfo ? L"显示载具内包含MCV信息" : L"隐藏载具内包含MCV信息");
+		MessageListClass::Instance.AddMessage(L"提示", 0, buf, ColorScheme::Red, TextPrintType::DropShadow, FPSCounter::CurrentFrameRate * 1, false);
+		return;
+	}
+};
+
+
 class LaunchSuperWeaponACommandClass : public CommandClass
 {
 public:

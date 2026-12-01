@@ -14,6 +14,7 @@ public:
 	static double NowSeconds();
 	static std::vector<HouseClass*> GetSelectedObjectOwnerHouse();
 	static void DrawAllFactoryProduction();
+	static void DrawPassengersOnSelectObject(bool bShowEnemyPassengers = false);
 	static void DrawFactoryProduction(FactoryClass* pFactory);
 	static std::vector<ObjectClass*> GetSelectedObjectList();
 	static std::vector<ObjectClass*> GetEnemyObjectList();
